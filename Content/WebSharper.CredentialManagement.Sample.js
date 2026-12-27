@@ -1,19 +1,12 @@
 import Runtime from "./WebSharper.Core.JavaScript/Runtime.js"
 Runtime.ScriptBasePath="/Scripts/";
-import { MarkResizable, SetOptional, Lazy, GetOptional, CreateFuncWithArgs, DeleteEmptyFields, Create as Create_1, Iter as Iter_1 } from "./WebSharper.Core.JavaScript/Runtime.js"
+import { IdentityHash, MarkResizable, SetOptional, Each, Lazy, GetOptional, CreateFuncWithArgs, DeleteEmptyFields, IteratorOf, EnumerableOf, Create as Create_1 } from "./WebSharper.Core.JavaScript/Runtime.js"
 function isIDisposable(x){
-  return"Dispose"in x;
+  return x!==null&&"Dispose"in x;
 }
 function Main(){
   if(!isSupported())status().Set("The Credential Management API is unavailable. Use a modern browser over HTTPS or localhost.");
-  else {
-    const f=() => {
-      const x=AsAsync(retrieveCredentials());
-      const f_1=() => Return(void 0);
-      return Bind(x, (_2, _3) =>(f_1(_2))(_3));
-    };
-    StartImmediate(Delay((_2, _3) =>(f(_2))(_3)), null);
-  }
+  else StartImmediate(Delay(() => Bind(AsAsync(retrieveCredentials()), () => Return(void 0))), null);
   const this_1=new ProviderBuilder("New");
   this_1.h.push(new VarStr("username", username()));
   this_1.h.push(new VarStr("password", password()));
@@ -102,7 +95,7 @@ class Object_1 {
     return this===obj;
   }
   GetHashCode(){
-    return -1;
+    return IdentityHash(this);
   }
 }
 class Var extends Object_1 { }
@@ -144,11 +137,8 @@ function get(arr, n){
   checkBounds(arr, n);
   return arr[n];
 }
-function length(arr){
-  return arr.dims===2?Math.imul(arr.length, arr.length?arr[0].length:0):arr.length;
-}
 function checkBounds(arr, n){
-  if(n<0||n>=arr.length)throw new IndexOutOfRangeException("New_1");
+  if(n<0||n>=arr.length)throw new IndexOutOfRangeException(null);
 }
 function set(arr, n, x){
   checkBounds(arr, n);
@@ -196,18 +186,10 @@ function EventQ2(_1, holeName, ti, f){
 function CompleteHoles(key, filledHoles, vars){
   const allVars=new Dictionary("New");
   const filledVars=new HashSet("New");
-  const e=Get(filledHoles);
-  try {
-    while(e.MoveNext())
-      {
-        const h=e.Current;
-        const n=h.Name;
-        filledVars.SAdd(n);
-        allVars.set_Item(n, h);
-      }
-  }
-  finally {
-    if(typeof e=="object"&&isIDisposable(e))e.Dispose();
+  for(const h of Each(filledHoles)){
+    const n=h.Name;
+    filledVars.SAdd(n);
+    allVars.set_Item(n, h);
   }
   return[append(filledHoles, choose((_1) => {
     const name=_1[0];
@@ -237,21 +219,6 @@ function CompleteHoles(key, filledHoles, vars){
     }
   }, vars)), {$:0, $0:allVars}];
 }
-function NewFromSeq(fields){
-  const r={};
-  const e=Get(fields);
-  try {
-    while(e.MoveNext())
-      {
-        const f=e.Current;
-        r[f[0]]=f[1];
-      }
-  }
-  finally {
-    if(typeof e=="object"&&isIDisposable(e))e.Dispose();
-  }
-  return r;
-}
 function Some(Value_1){
   return{$:1, $0:Value_1};
 }
@@ -266,19 +233,18 @@ function Equals(a, b){
       else if(a instanceof Array&&b instanceof Array)return arrayEquals(a, b);
       else if(a instanceof Date&&b instanceof Date)return dateEquals(a, b);
       else if(typeof a.comparedTo=="function"&&typeof b.comparedTo=="function")return a.comparedTo(b)===0;
+      else if(a instanceof Error&&(a.constructor!==b.constructor||a.constructor===Error||a.message!==b.message))return false;
       else {
-        let k;
         let eqR=true;
-        for(var k_2 in a)if(((k_3) => {
-          eqR=!a.hasOwnProperty(k_3)||b.hasOwnProperty(k_3)&&Equals(a[k_3], b[k_3]);
+        for(const k in a)if(((k_1) => {
+          eqR=!a.hasOwnProperty(k_1)||b.hasOwnProperty(k_1)&&Equals(a[k_1], b[k_1]);
           return!eqR;
-        })(k_2))break;
+        })(k))break;
         if(eqR){
-          let k_1;
-          for(var k_3 in b)if(((k_4) => {
-            eqR=!b.hasOwnProperty(k_4)||a.hasOwnProperty(k_4);
+          for(const k_1 in b)if(((k_2) => {
+            eqR=!b.hasOwnProperty(k_2)||a.hasOwnProperty(k_2);
             return!eqR;
-          })(k_3))break;
+          })(k_1))break;
         }
         return eqR;
       }
@@ -288,10 +254,10 @@ function Equals(a, b){
 }
 function arrayEquals(a, b){
   let eq, i;
-  if(length(a)===length(b)){
+  if(a.length===b.length){
     eq=true;
     i=0;
-    while(eq&&i<length(a))
+    while(eq&&i<a.length)
       {
         !Equals(get(a, i), get(b, i))?eq=false:void 0;
         i=i+1|0;
@@ -318,18 +284,17 @@ function hashString(s){
 }
 function hashArray(o){
   let h=-34948909;
-  for(let i=0, _1=length(o)-1|0;i<=_1;i++)h=hashMix(h, Hash(get(o, i)));
+  for(let i=0, _1=o.length-1|0;i<=_1;i++)h=hashMix(h, Hash(get(o, i)));
   return h;
 }
 function hashObject(o){
   if("GetHashCode"in o)return o.GetHashCode();
   else {
-    let k;
     let h=0;
-    for(var k_1 in o)if(((key) => {
+    for(const k in o)if(((key) => {
       h=hashMix(hashMix(h, hashString(key)), Hash(o[key]));
       return false;
-    })(k_1))break;
+    })(k))break;
     return h;
   }
 }
@@ -354,12 +319,10 @@ function Compare(a, b){
         else if(a instanceof Date&&b instanceof Date)return compareDates(a, b);
         else if(typeof a.comparedTo=="function"&&typeof b.comparedTo=="function")return a.comparedTo(b);
         else {
-          let k;
           let cmp=0;
-          for(var k_2 in a)if(((k_3) =>!a.hasOwnProperty(k_3)?false:!b.hasOwnProperty(k_3)?(cmp=1,true):(cmp=Compare(a[k_3], b[k_3]),cmp!==0))(k_2))break;
+          for(const k in a)if(((k_1) =>!a.hasOwnProperty(k_1)?false:!b.hasOwnProperty(k_1)?(cmp=1,true):(cmp=Compare(a[k_1], b[k_1]),cmp!==0))(k))break;
           if(cmp===0){
-            let k_1;
-            for(var k_3 in b)if(((k_4) =>!b.hasOwnProperty(k_4)?false:!a.hasOwnProperty(k_4)&&(cmp=-1,true))(k_3))break;
+            for(const k_1 in b)if(((k_2) =>!b.hasOwnProperty(k_2)?false:!a.hasOwnProperty(k_2)&&(cmp=-1,true))(k_1))break;
           }
           return cmp;
         }
@@ -373,12 +336,12 @@ function Compare(a, b){
 }
 function compareArrays(a, b){
   let cmp, i;
-  if(length(a)<length(b))return -1;
-  else if(length(a)>length(b))return 1;
+  if(a.length<b.length)return -1;
+  else if(a.length>b.length)return 1;
   else {
     cmp=0;
     i=0;
-    while(cmp===0&&i<length(a))
+    while(cmp===0&&i<a.length)
       {
         cmp=Compare(get(a, i), get(b, i));
         i=i+1|0;
@@ -411,7 +374,7 @@ let _c=Lazy((_i) => class $StartupCode_Client {
 function Delay(mk){
   return(c) => {
     try {
-      mk(void 0, c);
+      (mk())(c);
     }
     catch(e){
       c.k(No(e));
@@ -425,7 +388,7 @@ function Bind(r, f){
         const x=a.$0;
         scheduler().Fork(() => {
           try {
-            f(x, c);
+            (f(x))(c);
           }
           catch(e){
             c.k(No(e));
@@ -488,7 +451,7 @@ function UncaughtAsyncError(e){
   console.log("WebSharper: Uncaught asynchronous exception", e);
 }
 function cancel(c){
-  c.k(Cc(new OperationCanceledException("New_1", c.ct)));
+  c.k(Cc(new OperationCanceledException(null, null, c.ct)));
 }
 function scheduler(){
   return _c_3.scheduler;
@@ -501,6 +464,7 @@ function StartWithContinuations(c, s, f, cc, ctOpt){
     else if(a.$==2)cc(a.$0);
     else s(a.$0);
   }, ct));
+  else cc(new OperationCanceledException(null, null, ct));
 }
 function Zero(){
   return _c_3.Zero;
@@ -574,8 +538,9 @@ class VarStr extends TemplateHole {
 }
 function NewGuid(){
   return"xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx".replace(new RegExp("[xy]", "g"), (c) => {
+    let v;
     const r=Math.random()*16|0;
-    const v=c=="x"?r:r&3|8;
+    v=c=="x"?r:r&3|8;
     return v.toString(16);
   });
 }
@@ -603,22 +568,16 @@ function concat(separator, strings){
   return ofSeq(strings).join(separator);
 }
 function SplitChars(s, sep, opts){
-  return Split(s, new RegExp("["+RegexEscape(sep.join(""))+"]"), opts);
+  return Split(s, new RegExp(sep==null||sep.length==0?"\\s":"["+RegexEscape(sep.join(""))+"]"), opts);
 }
 function StartsWith(t, s){
   return t.substring(0, s.length)==s;
 }
 function Split(s, pat, opts){
-  return(opts&1)!==0?filter((x) => x!=="", (opts&2)!==0?map_1((x) => Trim(x), SplitWith(s, pat)):SplitWith(s, pat)):(opts&2)!==0?map_1((x) => Trim(x), SplitWith(s, pat)):SplitWith(s, pat);
+  return(opts&1)!==0?filter((x) => x!=="", (opts&2)!==0?map_1((x) => x.trim(), s.split(pat)):s.split(pat)):(opts&2)!==0?map_1((x) => x.trim(), s.split(pat)):s.split(pat);
 }
 function RegexEscape(s){
   return s.replace(new RegExp("[-\\/\\\\^$*+?.()|[\\]{}]", "g"), "\\$&");
-}
-function SplitWith(str, pat){
-  return str.split(pat);
-}
-function Trim(s){
-  return s.replace(new RegExp("^\\s+"), "").replace(new RegExp("\\s+$"), "");
 }
 function forall(f, s){
   return forall_1(f, protect(s));
@@ -747,7 +706,7 @@ function PrepareTemplateStrict(baseName, name, fakeroot, prepareLocalTemplate){
           if(_1!==null){
             const next=_1.nextSibling;
             if(Equals(_1.nodeType, Node.TEXT_NODE))convertTextNode(_1);
-            else Equals(_1.nodeType, Node.ELEMENT_NODE)?convertElement(_1):void 0;
+            else if(Equals(_1.nodeType, Node.ELEMENT_NODE))convertElement(_1);
             _1=next;
           }
           else return;
@@ -820,8 +779,7 @@ function PrepareTemplateStrict(baseName, name, fakeroot, prepareLocalTemplate){
     };
     foreachNotPreserved(instance, "[ws-attr-holes]", (e) => {
       const holeAttrs=SplitChars(e.getAttribute("ws-attr-holes"), [" "], 1);
-      for(let i=0, _1=holeAttrs.length-1|0;i<=_1;i++){
-        const attrName=get(holeAttrs, i);
+      for(const attrName of holeAttrs){
         const this_1=new RegExp("\\${"+name_2+"}", "ig");
         const str=e.getAttribute(attrName);
         const newSubStr=fillWith.textContent;
@@ -914,17 +872,7 @@ function InlineTemplate(el, fillWith){
   const attrs=[];
   const afterRender=[];
   const fw=new Dictionary("New");
-  const e=Get(fillWith);
-  try {
-    while(e.MoveNext())
-      {
-        const x=e.Current;
-        fw.set_Item(x.Name, x);
-      }
-  }
-  finally {
-    if(typeof e=="object"&&isIDisposable(e))e.Dispose();
-  }
+  for(const x of Each(fillWith))fw.set_Item(x.Name, x);
   let els=ChildrenArray(el);
   const addAttr=(el_1, attr) => {
     const attr_1=Insert(el_1, attr);
@@ -969,18 +917,17 @@ function InlineTemplate(el, fillWith){
       updates.push(doc.updates);
     }
   });
-  foreachNotPreserved(el, "[ws-replace]", (e_1) => {
-    const m=tryGetAsDoc(e_1.getAttribute("ws-replace"));
+  foreachNotPreserved(el, "[ws-replace]", (e) => {
+    const m=tryGetAsDoc(e.getAttribute("ws-replace"));
     if(m!=null&&m.$==1){
       const doc=m.$0;
-      const p=e_1.parentNode;
+      const p=e.parentNode;
       const after=globalThis.document.createTextNode("");
-      p.replaceChild(after, e_1);
+      p.replaceChild(after, e);
       const before=InsertBeforeDelim(after, doc.docNode);
       els=ChildrenArray(el);
-      const o=tryFindIndex((y) => e_1===y, els);
-      if(o==null){ }
-      else set(els, o.$0, doc.docNode);
+      const o=tryFindIndex((y) => e===y, els);
+      if(!(o==null))set(els, o.$0, doc.docNode);
       holes.push(DocElemNode.New(Empty(p), doc.docNode, Some([before, after]), p, Int(), null));
       updates.push(doc.updates);
     }
@@ -1002,21 +949,21 @@ function InlineTemplate(el, fillWith){
       }
     }
   });
-  foreachNotPreserved(el, "[ws-attr]", (e_1) => {
-    const name=e_1.getAttribute("ws-attr");
-    e_1.removeAttribute("ws-attr");
+  foreachNotPreserved(el, "[ws-attr]", (e) => {
+    const name=e.getAttribute("ws-attr");
+    e.removeAttribute("ws-attr");
     let o=null;
     const m=[fw.TryGetValue(name, {get:() => o, set:(v) => {
       o=v;
     }}), o];
     if(m[0]){
       const th=m[1];
-      if(th instanceof Attribute)addAttr(e_1, th.Value);
+      if(th instanceof Attribute)addAttr(e, th.Value);
       else console.warn("Attribute hole filled with non-attribute data", name);
     }
   });
-  foreachNotPreserved(el, "[ws-on]", (e_1) => {
-    addAttr(e_1, Attr.Concat(choose((x_1) => {
+  foreachNotPreserved(el, "[ws-on]", (e) => {
+    addAttr(e, Attr.Concat(choose((x_1) => {
       const a=SplitChars(x_1, [":"], 1);
       let o=null;
       const m=[fw.TryGetValue(get(a, 1), {get:() => o, set:(v) => {
@@ -1027,11 +974,11 @@ function InlineTemplate(el, fillWith){
         return th instanceof Event?Some(Handler(get(a, 0), th.Value)):th instanceof EventQ?Some(Attr.HandlerImpl(get(a, 0), th.Value)):(console.warn("Event hole on"+get(a, 0)+" filled with non-event data", get(a, 1)),null);
       }
       else return null;
-    }, SplitChars(e_1.getAttribute("ws-on"), [" "], 1))));
-    e_1.removeAttribute("ws-on");
+    }, SplitChars(e.getAttribute("ws-on"), [" "], 1))));
+    e.removeAttribute("ws-on");
   });
-  foreachNotPreserved(el, "[ws-onafterrender]", (e_1) => {
-    const name=e_1.getAttribute("ws-onafterrender");
+  foreachNotPreserved(el, "[ws-onafterrender]", (e) => {
+    const name=e.getAttribute("ws-onafterrender");
     let o=null;
     const m=[fw.TryGetValue(name, {get:() => o, set:(v) => {
       o=v;
@@ -1039,45 +986,45 @@ function InlineTemplate(el, fillWith){
     if(m[0]){
       const th=m[1];
       if(th instanceof AfterRender_1){
-        e_1.removeAttribute("ws-onafterrender");
-        addAttr(e_1, OnAfterRender(th.Value));
+        e.removeAttribute("ws-onafterrender");
+        addAttr(e, OnAfterRender(th.Value));
       }
       else if(th instanceof AfterRenderQ){
-        e_1.removeAttribute("ws-onafterrender");
-        addAttr(e_1, OnAfterRender(th.Value));
+        e.removeAttribute("ws-onafterrender");
+        addAttr(e, OnAfterRender(th.Value));
       }
       else console.warn("onafterrender hole filled with non-onafterrender data", name);
     }
   });
-  foreachNotPreserved(el, "[ws-var]", (e_1) => {
-    const name=e_1.getAttribute("ws-var");
-    e_1.removeAttribute("ws-var");
+  foreachNotPreserved(el, "[ws-var]", (e) => {
+    const name=e.getAttribute("ws-var");
+    e.removeAttribute("ws-var");
     let o=null;
     const m=[fw.TryGetValue(name, {get:() => o, set:(v) => {
       o=v;
     }}), o];
-    if(m[0])m[1].AddAttribute((_4) =>(_5) => addAttr(_4, _5), e_1);
+    if(m[0])m[1].AddAttribute((_4) =>(_5) => addAttr(_4, _5), e);
   });
   const wsdomHandling=() => {
-    foreachNotPreservedwsDOM("[ws-dom]", (e_1) => {
+    foreachNotPreservedwsDOM("[ws-dom]", (e) => {
       let toWatch, r;
       let o=null;
-      const m=[fw.TryGetValue(e_1.getAttribute("ws-dom").toLowerCase(), {get:() => o, set:(v) => {
+      const m=[fw.TryGetValue(e.getAttribute("ws-dom").toLowerCase(), {get:() => o, set:(v) => {
         o=v;
       }}), o];
       if(m[0]){
         const th=m[1];
         if(th instanceof VarDomElement){
           const var_1=th.Value;
-          e_1.removeAttribute("ws-dom");
-          toWatch=e_1;
+          e.removeAttribute("ws-dom");
+          toWatch=e;
           const mo=new MutationObserver((_4, mo_1) => {
             iter_1((mr) => {
               mr.removedNodes.forEach(CreateFuncWithArgs((_5) => _5[0]===toWatch&&mr.addedNodes.length!==1?(var_1.SetFinal(null),mo_1.disconnect()):void 0), null);
             }, _4);
           });
-          if(e_1.parentElement!==null)mo.observe(e_1.parentElement, (r={},r.childList=true,r));
-          var_1.Set(Some(e_1));
+          if(e.parentElement!==null)mo.observe(e.parentElement, (r={},r.childList=true,r));
+          var_1.Set(Some(e));
           Sink((nel) => {
             if(nel!=null&&nel.$==1){
               const nel_1=nel.$0;
@@ -1095,14 +1042,13 @@ function InlineTemplate(el, fillWith){
       }
     });
   };
-  foreachNotPreserved(el, "[ws-attr-holes]", (e_1) => {
+  foreachNotPreserved(el, "[ws-attr-holes]", (e) => {
     const re=new RegExp(TextHoleRE(), "g");
-    const holeAttrs=SplitChars(e_1.getAttribute("ws-attr-holes"), [" "], 1);
-    e_1.removeAttribute("ws-attr-holes");
-    for(let i=0, _5=holeAttrs.length-1|0;i<=_5;i++){
+    const holeAttrs=SplitChars(e.getAttribute("ws-attr-holes"), [" "], 1);
+    e.removeAttribute("ws-attr-holes");
+    for(const attrName of holeAttrs){
       let _4;
-      const attrName=get(holeAttrs, i);
-      const s=e_1.getAttribute(attrName);
+      const s=e.getAttribute(attrName);
       let m=null;
       let lastIndex=0;
       const res=[];
@@ -1114,7 +1060,7 @@ function InlineTemplate(el, fillWith){
         }
       const finalText=string(s, Some(lastIndex), null);
       re.lastIndex=0;
-      const value=foldBack((_6, _7) =>(((t) => {
+      const value=foldBack((_5, _6) =>(((t) => {
         const textBefore_1=t[0];
         const holeName=t[1];
         return(t_1) => {
@@ -1127,13 +1073,13 @@ function InlineTemplate(el, fillWith){
           const holeContent=m_1[0]?m_1[1].AsChoiceView:Choice1Of2("");
           return holeContent.$==1?[textBefore_1, FSharpList.Cons(textAfter==""?holeContent.$0:Map_2((s_5) => s_5+textAfter, holeContent.$0), views)]:[textBefore_1+holeContent.$0+textAfter, views];
         };
-      })(_6))(_7), res, [finalText, FSharpList.Empty]);
+      })(_5))(_6), res, [finalText, FSharpList.Empty]);
       if(value[1].$==1){
         if(value[1].$1.$==1){
           if(value[1].$1.$1.$==1){
             if(value[1].$1.$1.$1.$==0){
               const s_1=value[0];
-              _4=Dynamic_1(attrName, Map3_1((_6, _7, _8) => s_1+_6+_7+_8, value[1].$0, value[1].$1.$0, value[1].$1.$1.$0));
+              _4=Dynamic_1(attrName, Map3_1((_5, _6, _7) => s_1+_5+_6+_7, value[1].$0, value[1].$1.$0, value[1].$1.$1.$0));
             }
             else {
               const s_2=value[0];
@@ -1142,7 +1088,7 @@ function InlineTemplate(el, fillWith){
           }
           else {
             const s_3=value[0];
-            _4=Dynamic_1(attrName, Map2_1((_6, _7) => s_3+_6+_7, value[1].$0, value[1].$1.$0));
+            _4=Dynamic_1(attrName, Map2_1((_5, _6) => s_3+_5+_6, value[1].$0, value[1].$1.$0));
           }
         }
         else if(value[0]=="")_4=Dynamic_1(attrName, value[1].$0);
@@ -1152,7 +1098,7 @@ function InlineTemplate(el, fillWith){
         }
       }
       else _4=Attr.Create(attrName, value[0]);
-      addAttr(e_1, _4);
+      addAttr(e, _4);
     }
   });
   const R=afterRender.length==0?Some(() => {
@@ -1270,6 +1216,7 @@ class Dictionary extends Object_1 {
   equals;
   hash;
   count;
+  version;
   data;
   set_Item(k, v){
     this.set(k, v);
@@ -1279,20 +1226,24 @@ class Dictionary extends Object_1 {
     const d=this.data.get(h);
     if(d==null){
       this.count=this.count+1|0;
+      this.version=this.version+1|0;
       this.data.set(h, new Array({K:k, V:v}));
     }
     else {
       const m=tryFindIndex((a) => this.equals.apply(null, [(KeyValue(a))[0], k]), d);
       if(m==null){
         this.count=this.count+1|0;
+        this.version=this.version+1|0;
         d.push({K:k, V:v});
       }
-      else d[m.$0]={K:k, V:v};
+      else {
+        const i=m.$0;
+        d[i]={K:d[i].K, V:v};
+      }
     }
   }
   TryGetValue(k, res){
-    const h=this.hash(k);
-    const d=this.data.get(h);
+    const d=this.data.get(this.hash(k));
     if(d==null)return false;
     else {
       const v=tryPick((a) => {
@@ -1303,8 +1254,7 @@ class Dictionary extends Object_1 {
     }
   }
   ContainsKey(k){
-    const h=this.hash(k);
-    const d=this.data.get(h);
+    const d=this.data.get(this.hash(k));
     return d==null?false:exists_1((a) => this.equals.apply(null, [(KeyValue(a))[0], k]), d);
   }
   RemoveKey(k){
@@ -1314,8 +1264,22 @@ class Dictionary extends Object_1 {
     return new KeyCollection(this);
   }
   GetEnumerator(){
-    const m=this.data;
-    return Get0(Array.prototype.concat.apply([], Array.from(m.values())));
+    return new BucketsEnumerator(this.data, (_1, _2) => _1.K===_2.K, () => this.version);
+  }
+  add(k, v){
+    const h=this.hash(k);
+    const d=this.data.get(h);
+    if(d==null){
+      this.count=this.count+1|0;
+      this.version=this.version+1|0;
+      this.data.set(h, new Array({K:k, V:v}));
+    }
+    else {
+      exists_1((a) => this.equals.apply(null, [(KeyValue(a))[0], k]), d)?alreadyAdded():void 0;
+      this.count=this.count+1|0;
+      this.version=this.version+1|0;
+      d.push({K:k, V:v});
+    }
   }
   get Values(){
     return new ValueCollection(this);
@@ -1326,46 +1290,39 @@ class Dictionary extends Object_1 {
     if(d==null)return false;
     else {
       const r=filter((a) =>!this.equals.apply(null, [(KeyValue(a))[0], k]), d);
-      return length(r)<d.length&&(this.count=this.count-1|0,length(r)===0?this.data["delete"](h):this.data.set(h, r),true);
+      return r.length<d.length&&(this.count=this.count-1|0,r.length===0?this.data["delete"](h):this.data.set(h, r),true);
     }
   }
   Item(k){
     return this.get(k);
   }
   get(k){
-    const h=this.hash(k);
-    const d=this.data.get(h);
-    return d==null?notPresent():pick((a) => {
-      const a_1=KeyValue(a);
-      return this.equals.apply(null, [a_1[0], k])?Some(a_1[1]):null;
-    }, d);
-  }
-  constructor(i, _1, _2, _3){
-    if(i=="New"){
-      i="New_6";
-      _1=[];
-      _2=Equals;
-      _3=Hash;
+    const d=this.data.get(this.hash(k));
+    if(d==null)return notPresent(k);
+    else {
+      const m=tryPick((a) => {
+        const a_1=KeyValue(a);
+        return this.equals.apply(null, [a_1[0], k])?Some(a_1[1]):null;
+      }, d);
+      return m==null?notPresent(k):m.$0;
     }
-    const init_2=_1;
-    const equals=_2;
-    const hash=_3;
+  }
+  [Symbol.iterator](){
+    return IteratorOf(this.GetEnumerator());
+  }
+  constructor(i, init_2, equals, hash){
+    if(i=="New"){
+      init_2=[];
+      equals=Equals;
+      hash=Hash;
+    }
     super();
     this.equals=equals;
     this.hash=hash;
     this.count=0;
+    this.version=0;
     this.data=new Map();
-    const e=Get(init_2);
-    try {
-      while(e.MoveNext())
-        {
-          const x=e.Current;
-          this.set(x.K, x.V);
-        }
-    }
-    finally {
-      if(typeof e=="object"&&isIDisposable(e))e.Dispose();
-    }
+    for(const x of Each(init_2))this.add(x.K, x.V);
   }
 }
 class HashSet extends Object_1 {
@@ -1373,6 +1330,7 @@ class HashSet extends Object_1 {
   hash;
   data;
   count;
+  version;
   SAdd(item){
     return this.add(item);
   }
@@ -1383,7 +1341,7 @@ class HashSet extends Object_1 {
   add(item){
     const h=this.hash(item);
     const arr=this.data.get(h);
-    return arr==null?(this.data.set(h, [item]),this.count=this.count+1|0,true):this.arrContains(item, arr)?false:(arr.push(item),this.count=this.count+1|0,true);
+    return arr==null?(this.data.set(h, [item]),this.count=this.count+1|0,this.version=this.version+1|0,true):this.arrContains(item, arr)?false:(arr.push(item),this.count=this.count+1|0,this.version=this.version+1|0,true);
   }
   arrContains(item, arr){
     let c=true;
@@ -1395,26 +1353,17 @@ class HashSet extends Object_1 {
     return!c;
   }
   GetEnumerator(){
-    const m=this.data;
-    return Get(Array.prototype.concat.apply([], Array.from(m.values())));
+    return new BucketsEnumerator(this.data, (_1, _2) => _1===_2, () => this.version);
   }
   ExceptWith(xs){
-    const e=Get(xs);
-    try {
-      while(e.MoveNext())
-        this.Remove(e.Current);
-    }
-    finally {
-      if(typeof e=="object"&&isIDisposable(e))e.Dispose();
-    }
+    for(const item of Each(xs))this.Remove(item);
   }
   get Count(){
     return this.count;
   }
   IntersectWith(xs){
-    const other=new HashSet("New_4", xs, this.equals, this.hash);
-    const m=this.data;
-    const all=Array.prototype.concat.apply([], Array.from(m.values()));
+    const other=new HashSet("Init", xs, this.equals, this.hash);
+    const all=Array.prototype.concat.apply([], Array.from(this.data.values()));
     for(let i=0, _1=all.length-1|0;i<=_1;i++){
       const item=all[i];
       if(!other.Contains(item))this.Remove(item);
@@ -1426,8 +1375,7 @@ class HashSet extends Object_1 {
     return arr==null?false:this.arrRemove(item, arr)&&(this.count=this.count-1|0,arr.length===0?this.data["delete"](h):void 0,true);
   }
   CopyTo(arr, index){
-    const m=this.data;
-    const all=Array.prototype.concat.apply([], Array.from(m.values()));
+    const all=Array.prototype.concat.apply([], Array.from(this.data.values()));
     for(let i=0, _1=all.length-1|0;i<=_1;i++)set(arr, i+index|0, all[i]);
   }
   arrRemove(item, arr){
@@ -1442,41 +1390,30 @@ class HashSet extends Object_1 {
       else i=i+1|0;
     return!c;
   }
-  constructor(i, _1, _2, _3){
+  [Symbol.iterator](){
+    return IteratorOf(this.GetEnumerator());
+  }
+  constructor(i, init_2, equals, hash){
     if(i=="New"){
-      i="New_4";
-      _1=[];
-      _2=Equals;
-      _3=Hash;
+      init_2=[];
+      equals=Equals;
+      hash=Hash;
     }
-    let init_2;
-    if(i=="New_1"){
-      init_2=_1;
-      i="New_4";
-      _1=init_2;
-      _2=Equals;
-      _3=Hash;
+    if(i=="FromEnumerable"){
+      equals=Equals;
+      hash=Hash;
     }
-    const init_3=_1;
-    const equals=_2;
-    const hash=_3;
     super();
     this.equals=equals;
     this.hash=hash;
     this.data=new Map();
     this.count=0;
-    const e=Get(init_3);
-    try {
-      while(e.MoveNext())
-        this.add(e.Current);
-    }
-    finally {
-      if(typeof e=="object"&&isIDisposable(e))e.Dispose();
-    }
+    this.version=0;
+    for(const x of Each(init_2))this.add(x);
   }
 }
 function append(s1, s2){
-  return{GetEnumerator:() => {
+  return EnumerableOf(() => {
     const e1=Get(s1);
     let first=true;
     return new T(e1, null, (x) => {
@@ -1494,7 +1431,7 @@ function append(s1, s2){
       const x_1=x.s;
       if(!Equals(x_1, null))x_1.Dispose();
     });
-  }};
+  });
 }
 function head(s){
   const e=Get(s);
@@ -1528,12 +1465,12 @@ function iter(p, s){
   }
 }
 function map(f, s){
-  return{GetEnumerator:() => {
+  return EnumerableOf(() => {
     const en=Get(s);
     return new T(void 0, null, (e) => en.MoveNext()&&(e.c=f(en.Current),true), () => {
       en.Dispose();
     });
-  }};
+  });
 }
 function max(s){
   const e=Get(s);
@@ -1555,11 +1492,11 @@ function init(n, f){
   return take(n, initInfinite(f));
 }
 function seqEmpty(){
-  throw new ArgumentException("New_2", "The input sequence was empty.");
+  throw new ArgumentException("The input sequence was empty.", null, null);
 }
 function take(n, s){
   n<0?nonNegative():void 0;
-  return{GetEnumerator:() => {
+  return EnumerableOf(() => {
     let e=Get(s);
     return new T(0, null, (o) => {
       o.s=o.s+1|0;
@@ -1572,14 +1509,14 @@ function take(n, s){
       const x=e;
       if(!Equals(x, null))x.Dispose();
     });
-  }};
+  });
 }
 function initInfinite(f){
-  return{GetEnumerator:() => new T(0, null, (e) => {
+  return EnumerableOf(() => new T(0, null, (e) => {
     e.c=f(e.s);
     e.s=e.s+1|0;
     return true;
-  }, void 0)};
+  }, void 0));
 }
 function forall_1(p, s){
   return!exists((x) =>!p(x), s);
@@ -1629,7 +1566,7 @@ function tryPick(f, arr){
 function exists_1(f, x){
   let e=false;
   let i=0;
-  const l=length(x);
+  const l=x.length;
   while(!e&&i<l)
     if(f(x[i]))e=true;
     else i=i+1|0;
@@ -1654,10 +1591,15 @@ function filter(f, arr){
   for(let i=0, _1=arr.length-1|0;i<=_1;i++)if(f(arr[i]))r.push(arr[i]);
   return r;
 }
-function pick(f, arr){
-  const m=tryPick(f, arr);
-  if(m==null)throw new KeyNotFoundException("New_1");
-  else return m.$0;
+function tryFind(f, arr){
+  let res=null;
+  let i=0;
+  while(i<arr.length&&res==null)
+    {
+      f(arr[i])?res=Some(arr[i]):void 0;
+      i=i+1|0;
+    }
+  return res;
 }
 function ofList(xs){
   const q=[];
@@ -1688,7 +1630,7 @@ function ofSeq(xs){
 function forall_2(f, x){
   let a=true;
   let i=0;
-  const l=length(x);
+  const l=x.length;
   while(a&&i<l)
     if(f(x[i]))i=i+1|0;
     else a=false;
@@ -1700,7 +1642,7 @@ function create(size, value){
   return r;
 }
 function init_1(size, f){
-  if(size<0)throw new ArgumentException("New_2", "The input must be non-negative.");
+  if(size<0)throw new ArgumentException("The input must be non-negative.", null, null);
   const r=new Array(size);
   for(let i=0, _1=size-1|0;i<=_1;i++)r[i]=f(i);
   return r;
@@ -1709,7 +1651,6 @@ let _c_2=Lazy((_i) => class TemplateInitializer extends Object_1 {
   static {
     _c_2=_i(this);
   }
-  static init;
   id;
   vars;
   static initialized;
@@ -1868,7 +1809,7 @@ function FormatEnum(value, names, isFlags){
   let rest, parts;
   let res=null;
   let i=0;
-  while(res==null&&i<length(names))
+  while(res==null&&i<names.length)
     {
       get(names, i)==value?res=get(names, i+1|0):void 0;
       i=i+2|0;
@@ -1879,24 +1820,24 @@ function FormatEnum(value, names, isFlags){
     const v=Number(value);
     if(v===0)return String(value);
     else {
-      const pairs=(() => {
-        const r=[];
-        for(let i_1=0;i_1<names.length;i_1+=2)r.push([names[i_1], names[i_1+1]]);
-        return r.sort((a, b) => Number(b[0])-Number(a[0]));
-      })();
+      const pairs=flagPairs(names);
       rest=v;
       parts=[];
-      for(let i_1=0, _1=pairs.length-1|0;i_1<=_1;i_1++){
-        const p=get(pairs, i_1);
+      for(const p of pairs){
         const f=Number(get(p, 0));
         if(f!==0&&(rest&f)===f){
           rest=rest&~f;
           parts=[get(p, 1)].concat(parts);
         }
       }
-      return rest!==0||length(parts)===0?String(value):parts.join(", ");
+      return rest!==0||parts.length===0?String(value):parts.join(", ");
     }
   }
+}
+function flagPairs(names){
+  const r=[];
+  for(let i=0;i<names.length;i+=2)r.push([names[i], names[i+1]]);
+  return r.sort((a, b) => Number(b[0])-Number(a[0]));
 }
 class ConcreteVar extends Var {
   isConst;
@@ -1990,7 +1931,7 @@ function Sequence(snaps){
   if(snaps_1.length==0)return{s:Forever([])};
   else {
     const res={s:Waiting([], [])};
-    let w=length(snaps_1)-1|0;
+    let w=snaps_1.length-1|0;
     const cont=() => {
       if(w===0){
         const vs=map_1((s) => {
@@ -2112,7 +2053,7 @@ function MarkForever(sn, v){
   if(m!=null&&m.$==3){
     sn.s=Forever(v);
     const qa=m.$0;
-    for(let i=0, _1=length(qa)-1|0;i<=_1;i++)(get(qa, i))(v);
+    for(let i=0, _1=qa.length-1|0;i<=_1;i++)(get(qa, i))(v);
   }
 }
 function MarkReady(sn, v){
@@ -2120,7 +2061,7 @@ function MarkReady(sn, v){
   if(m!=null&&m.$==3){
     sn.s=Ready(v, m.$1);
     const qa=m.$0;
-    for(let i=0, _1=length(qa)-1|0;i<=_1;i++)(get(qa, i))(v);
+    for(let i=0, _1=qa.length-1|0;i<=_1;i++)(get(qa, i))(v);
   }
 }
 function Map2Opt1(fn, x, sn2){
@@ -2139,7 +2080,7 @@ function EnqueueSafe(q, x){
   if(q.length%20===0){
     const qcopy=q.slice(0);
     Clear(q);
-    for(let i=0, _1=length(qcopy)-1|0;i<=_1;i++){
+    for(let i=0, _1=qcopy.length-1|0;i<=_1;i++){
       const o=get(qcopy, i);
       if(typeof o=="object")(((sn) => {
         if(sn.s)q.push(sn);
@@ -2212,8 +2153,11 @@ class View { }
 function TryParse(s, r){
   return TryParse_2(s, -2147483648, 2147483647, r);
 }
-function notPresent(){
-  throw new KeyNotFoundException("New_1");
+function alreadyAdded(){
+  throw new ArgumentException("An item with the same key has already been added.", null, null);
+}
+function notPresent(key){
+  throw new KeyNotFoundException("The given key '"+toStr(key)+"' was not present in the dictionary.");
 }
 function Get(x){
   return x instanceof Array?ArrayEnumerator(x):Equals(typeof x, "string")?StringEnumerator(x):x.GetEnumerator();
@@ -2221,7 +2165,7 @@ function Get(x){
 function ArrayEnumerator(s){
   return new T(0, null, (e) => {
     const i=e.s;
-    return i<length(s)&&(e.c=get(s, i),e.s=i+1|0,true);
+    return i<s.length&&(e.c=get(s, i),e.s=i+1|0,true);
   }, void 0);
 }
 function StringEnumerator(s){
@@ -2229,9 +2173,6 @@ function StringEnumerator(s){
     const i=e.s;
     return i<s.length&&(e.c=s[i],e.s=i+1|0,true);
   }, void 0);
-}
-function Get0(x){
-  return x instanceof Array?ArrayEnumerator(x):Equals(typeof x, "string")?StringEnumerator(x):"GetEnumerator0"in x?x.GetEnumerator0():x.GetEnumerator();
 }
 class T extends Object_1 {
   s;
@@ -2245,7 +2186,7 @@ class T extends Object_1 {
     return m;
   }
   get Current(){
-    return this.e===1?this.c:this.e===0?FailWith("Enumeration has not started. Call MoveNext."):FailWith("Enumeration already finished.");
+    return this.e===1?this.c:NoCurrent(this.e===2);
   }
   Dispose(){
     if(this.d)this.d(this);
@@ -2261,8 +2202,12 @@ class T extends Object_1 {
 }
 function CreateUnchecked(y, mo, d, h, m, s, ms){
   const d_1=new Date(y, mo-1, d, h, m, s, ms);
-  if(y<99)d_1.setFullYear(y);
+  if(y<100)d_1.setFullYear(y);
   return d_1.getTime();
+}
+function TryParseTo(s, res){
+  const m=TryParse_1(s);
+  return m!=null&&m.$==1?(res.set(m.$0),true):(res.set(CreateUnchecked(1, 1, 1, 0, 0, 0, 0)),false);
 }
 function TryParse_1(s){
   const d=Date.parse(s);
@@ -2322,29 +2267,15 @@ function CreateRunState(parent, doc){
   return New_3(get_Empty_1(), CreateElemNode(parent, EmptyAttr(), doc));
 }
 function PerformAnimatedUpdate(childrenOnly, st, doc){
-  if(get_UseAnimations()){
-    const f=() => {
-      const cur=FindAll(doc);
-      const change=ComputeChangeAnim(st, cur);
-      const enter=ComputeEnterAnim(st, cur);
-      const x=Play(Append(change, ComputeExitAnim(st, cur)));
-      const f_1=() => {
-        const x_1=SyncElemNodesNextFrame(childrenOnly, st);
-        const f_2=() => {
-          const x_2=Play(enter);
-          const f_3=() => {
-            st.PreviousNodes=cur;
-            return Return(void 0);
-          };
-          return Bind(x_2, (_1, _2) =>(f_3(_1))(_2));
-        };
-        return Bind(x_1, (_1, _2) =>(f_2(_1))(_2));
-      };
-      return Bind(x, (_1, _2) =>(f_1(_1))(_2));
-    };
-    return Delay((_1, _2) =>(f(_1))(_2));
-  }
-  else return SyncElemNodesNextFrame(childrenOnly, st);
+  return get_UseAnimations()?Delay(() => {
+    const cur=FindAll(doc);
+    const change=ComputeChangeAnim(st, cur);
+    const enter=ComputeEnterAnim(st, cur);
+    return Bind(Play(Append(change, ComputeExitAnim(st, cur))), () => Bind(SyncElemNodesNextFrame(childrenOnly, st), () => Bind(Play(enter), () => {
+      st.PreviousNodes=cur;
+      return Return(void 0);
+    })));
+  }):SyncElemNodesNextFrame(childrenOnly, st);
 }
 function PerformSyncUpdate(childrenOnly, st, doc){
   const cur=FindAll(doc);
@@ -2547,25 +2478,13 @@ function Waiting(Item1, Item2){
 }
 class OperationCanceledException extends Error {
   ct;
-  constructor(i, _1, _2, _3){
-    let ct;
-    if(i=="New_1"){
-      ct=_1;
-      i="New";
-      _1="The operation was canceled.";
-      _2=null;
-      _3=ct;
-    }
-    const message=_1;
-    const inner=_2;
-    const ct_1=_3;
-    super(message);
+  constructor(message, inner, ct){
+    super(message==null?"The operation was canceled.":message);
     this.inner=inner;
-    this.ct=ct_1;
+    this.ct=ct;
   }
 }
 class CancellationTokenSource extends Object_1 {
-  init;
   c;
   pending;
   r;
@@ -2574,7 +2493,6 @@ class CancellationTokenSource extends Object_1 {
     this.c=false;
     this.pending=null;
     this.r=[];
-    this.init=1;
   }
 }
 class DocElemNode {
@@ -2711,10 +2629,9 @@ function removeHolesExcept(instance, dontRemove){
   });
   foreachNotPreserved(instance, "[ws-attr-holes]", (e) => {
     const holeAttrs=SplitChars(e.getAttribute("ws-attr-holes"), [" "], 1);
-    for(let i=0, _1=holeAttrs.length-1|0;i<=_1;i++){
-      const attrName=get(holeAttrs, i);
+    for(const attrName of holeAttrs){
       const this_1=new RegExp(TextHoleRE(), "g");
-      e.setAttribute(attrName, e.getAttribute(attrName).replace(this_1, (_2, _3) => dontRemove.Contains(_3)?_2:""));
+      e.setAttribute(attrName, e.getAttribute(attrName).replace(this_1, (_1, _2) => dontRemove.Contains(_2)?_1:""));
     }
   });
 }
@@ -2759,21 +2676,16 @@ function mapHoles(t, mappings){
   });
   foreachNotPreserved(t, "[ws-attr-holes]", (e) => {
     const holeAttrs=SplitChars(e.getAttribute("ws-attr-holes"), [" "], 1);
-    for(let i=0, _1=holeAttrs.length-1|0;i<=_1;i++){
-      const attrName=get(holeAttrs, i);
-      e.setAttribute(attrName, fold((_2, _3) => {
-        const a=KeyValue(_3);
-        return _2.replace(new RegExp("\\${"+a[0]+"}", "ig"), "${"+a[1]+"}");
-      }, e.getAttribute(attrName), mappings));
-    }
+    for(const attrName of holeAttrs)e.setAttribute(attrName, fold((_1, _2) => {
+      const a=KeyValue(_2);
+      return _1.replace(new RegExp("\\${"+a[0]+"}", "ig"), "${"+a[1]+"}");
+    }, e.getAttribute(attrName), mappings));
   });
 }
 function fill(fillWith, p, n){
   while(true)
-    {
-      if(fillWith.hasChildNodes())n=p.insertBefore(fillWith.lastChild, n);
-      else return;
-    }
+    if(fillWith.hasChildNodes())n=p.insertBefore(fillWith.lastChild, n);
+    else return;
 }
 function convertAttrs(el){
   const attrs=el.attributes;
@@ -2836,13 +2748,11 @@ function ParseHTMLIntoFakeRoot(elem){
     root.innerHTML=p[1]+elem.replace(rxhtmlTag(), "<$1></$2>")+p[2];
     function unwrap(elt, a){
       while(true)
-        {
-          if(a===0)return elt;
-          else {
-            const i=a;
-            elt=elt.lastChild;
-            a=i-1|0;
-          }
+        if(a===0)return elt;
+        else {
+          const i=a;
+          elt=elt.lastChild;
+          a=i-1|0;
         }
     }
     return unwrap(root, p[0]);
@@ -2889,27 +2799,30 @@ function RemoveNode(parent, el){
   if(el.parentNode===parent)parent.removeChild(el);
 }
 function insufficientArg(){
-  throw new ArgumentException("New_2", "The input sequence has an insufficient number of elements.");
+  throw new ArgumentException("The input sequence has an insufficient number of elements.", null, null);
 }
 function arrContains(item, arr){
   let c=true;
   let i=0;
-  const l=length(arr);
+  const l=arr.length;
   while(c&&i<l)
     if(Equals(arr[i], item))c=false;
     else i=i+1|0;
   return!c;
 }
 function nonNegative(){
-  throw new ArgumentException("New_2", "The input must be non-negative.");
+  throw new ArgumentException("The input must be non-negative.", null, null);
 }
 function insufficient(){
-  throw new InvalidOperationException("New_2", "The input sequence has an insufficient number of elements.");
+  throw new InvalidOperationException("The input sequence has an insufficient number of elements.", null);
 }
 class KeyCollection extends Object_1 {
   d;
   GetEnumerator(){
     return Get(map((kvp) => kvp.K, this.d));
+  }
+  [Symbol.iterator](){
+    return IteratorOf(this.GetEnumerator());
   }
   constructor(d){
     super();
@@ -2920,15 +2833,10 @@ function get_UseAnimations(){
   return UseAnimations();
 }
 function Play(anim){
-  const f=() => {
-    const x=Run(() => { }, Actions(anim));
-    const f_1=() => {
-      Finalize(anim);
-      return Return(void 0);
-    };
-    return Bind(x, (_1, _2) =>(f_1(_1))(_2));
-  };
-  return Delay((_1, _2) =>(f(_1))(_2));
+  return Delay(() => Bind(Run(() => { }, Actions(anim)), () => {
+    Finalize(anim);
+    return Return(void 0);
+  }));
 }
 function Append(a, a_1){
   return Anim(Append_1(a.$0, a_1.$0));
@@ -2970,14 +2878,10 @@ function BatchUpdatesEnabled(){
 function StartProcessor(procAsync){
   let st=0;
   function work(){
-    const f=() => {
-      const f_1=() => {
-        const m=st;
-        return m===1?(st=0,Zero()):m===2?(st=1,work()):Zero();
-      };
-      return Bind(procAsync, (_1, _2) =>(f_1(_1))(_2));
-    };
-    return Delay((_1, _2) =>(f(_1))(_2));
+    return Delay(() => Bind(procAsync, () => {
+      const m=st;
+      return m===1?(st=0,Zero()):m===2?(st=1,work()):Zero();
+    }));
   }
   return() => {
     const m=st;
@@ -2988,12 +2892,82 @@ function StartProcessor(procAsync){
     else m===1?st=2:void 0;
   };
 }
+class BucketsEnumerator extends Object_1 {
+  buckets;
+  same;
+  version;
+  start;
+  entries;
+  hash;
+  items;
+  i;
+  current;
+  started;
+  hasCurrent;
+  MoveNext(){
+    if(this.version()!==this.start)throw new InvalidOperationException("Collection was modified; enumeration operation may not execute.", null);
+    let found=false;
+    let next=true;
+    while(next)
+      {
+        this.i=this.i+1|0;
+        if(this.i<this.items.length){
+          if(this.i===0){
+            this.current=get(this.items, 0);
+            found=true;
+          }
+          else {
+            const bucket=this.buckets.get(this.hash);
+            if(bucket!=null){
+              const m=tryFind((x) => this.same.apply(null, [x, get(this.items, this.i)]), bucket);
+              if(m==null){ }
+              else {
+                this.current=m.$0;
+                found=true;
+              }
+            }
+          }
+          next=!found;
+        }
+        else {
+          const entry=this.entries.next();
+          if(entry.done)next=false;
+          else {
+            this.hash=entry.value[0];
+            this.items=entry.value[1].slice();
+            this.i=-1;
+          }
+        }
+      }
+    this.started=true;
+    this.hasCurrent=found;
+    return found;
+  }
+  get Current(){
+    return this.hasCurrent?this.current:NoCurrent(this.started);
+  }
+  Dispose(){ }
+  constructor(buckets, same, version){
+    super();
+    this.buckets=buckets;
+    this.same=same;
+    this.version=version;
+    this.start=this.version();
+    this.entries=this.buckets.entries();
+    this.hash=0;
+    this.items=[];
+    this.i=0;
+    this.current=void 0;
+    this.started=false;
+    this.hasCurrent=false;
+  }
+}
 function Obsolete(sn){
   let _1;
   const m=sn.s;
   if(!(m==null||(m!=null&&m.$==2?(_1=m.$1,false):m!=null&&m.$==3?(_1=m.$1,false):true))){
     sn.s=null;
-    for(let i=0, _2=length(_1)-1|0;i<=_2;i++){
+    for(let i=0, _2=_1.length-1|0;i<=_2;i++){
       const o=get(_1, i);
       if(typeof o=="object")(((sn_1) => {
         Obsolete(sn_1);
@@ -3012,13 +2986,8 @@ function New_2(DynElem, DynFlags, DynNodes, OnAfterRender_1){
   return _1;
 }
 class IndexOutOfRangeException extends Error {
-  constructor(i, _1){
-    if(i=="New_1"){
-      i="New";
-      _1="Index was outside the bounds of the array.";
-    }
-    const message=_1;
-    super(message);
+  constructor(message){
+    super(message==null?"Index was outside the bounds of the array.":message);
   }
 }
 function Insert(elem, tree){
@@ -3247,12 +3216,15 @@ class FSharpList {
       return m.$==0?false:(e.c=m.$0,e.s=m.$1,true);
     }, void 0);
   }
+  [Symbol.iterator](){
+    return IteratorOf(this.GetEnumerator());
+  }
   $;
   $0;
   $1;
 }
 function TreeReduce(defaultValue, reduction, array){
-  const l=length(array);
+  const l=array.length;
   function loop(off){
     return(len) => {
       switch(len<=0?0:len===1?off>=0&&off<l?1:2:2){
@@ -3269,7 +3241,7 @@ function TreeReduce(defaultValue, reduction, array){
   return(loop(0))(l);
 }
 function MapTreeReduce(mapping, defaultValue, reduction, array){
-  const l=length(array);
+  const l=array.length;
   function loop(off){
     return(len) => {
       switch(len<=0?0:len===1?off>=0&&off<l?1:2:2){
@@ -3329,6 +3301,9 @@ class ValueCollection extends Object_1 {
   GetEnumerator(){
     return Get(map((kvp) => kvp.V, this.d));
   }
+  [Symbol.iterator](){
+    return IteratorOf(this.GetEnumerator());
+  }
   constructor(d){
     super();
     this.d=d;
@@ -3336,17 +3311,9 @@ class ValueCollection extends Object_1 {
 }
 class ArgumentException extends Error {
   paramName;
-  constructor(i, _1, _2){
-    let message;
-    if(i=="New_2"){
-      message=_1;
-      i="New";
-      _1=message;
-      _2=null;
-    }
-    const message_1=_1;
-    const paramName=_2;
-    super(paramName==null?message_1:message_1+" (Parameter '"+paramName+"')");
+  constructor(message, paramName, innerExn){
+    super((message==null?"Value does not fall within the expected range.":message)+(paramName==null?"":" (Parameter '"+paramName+"')"));
+    this.inner=innerExn;
     this.paramName=paramName;
   }
 }
@@ -3399,7 +3366,7 @@ function FindAll(doc){
     return recF(1, el);
   }
   loop(doc);
-  return NodeSet(new HashSet("New_1", q));
+  return NodeSet(new HashSet("FromEnumerable", q));
 }
 function NodeSet(Item){
   return{$:0, $0:Item};
@@ -3429,7 +3396,7 @@ function Finalize(a){
 }
 function ConcatActions(xs){
   const xs_1=ofSeqNonCopying(xs);
-  const m=length(xs_1);
+  const m=xs_1.length;
   if(m===0)return Const_1(void 0);
   else if(m===1)return get(xs_1, 0);
   else {
@@ -3466,6 +3433,9 @@ let _c_5=Lazy((_i) => class Proxy {
     this.BatchUpdatesEnabled=true;
   }
 });
+function NoCurrent(started){
+  return started?FailWith("Enumeration already finished."):FailWith("Enumeration has not started. Call MoveNext.");
+}
 let _c_6=Lazy((_i) => class $StartupCode_Abbrev {
   static {
     _c_6=_i(this);
@@ -3476,11 +3446,11 @@ let _c_6=Lazy((_i) => class $StartupCode_Abbrev {
   }
 });
 function Dequeue(queue){
-  if(length(queue)===0)throw new InvalidOperationException("New_2", "Queue empty.");
+  if(queue.length===0)throw new InvalidOperationException("Queue empty.", null);
   return queue.shift();
 }
 function Clear(a){
-  a.splice(0, length(a));
+  a.splice(0, a.length);
 }
 let _c_7=Lazy((_i) => class $StartupCode_DomUtility {
   static {
@@ -3549,17 +3519,8 @@ function Empty_1(){
   return _c_10.Empty;
 }
 class InvalidOperationException extends Error {
-  constructor(i, _1, _2){
-    let message;
-    if(i=="New_2"){
-      message=_1;
-      i="New";
-      _1=message;
-      _2=null;
-    }
-    const message_1=_1;
-    const innerExn=_2;
-    super(message_1);
+  constructor(message, innerExn){
+    super(message==null?"Operation is not valid due to the current state of the object.":message);
     this.inner=innerExn;
   }
 }
@@ -3598,13 +3559,8 @@ class DynamicAttrNode extends Object_1 {
   }
 }
 class KeyNotFoundException extends Error {
-  constructor(i, _1){
-    if(i=="New_1"){
-      i="New";
-      _1="The given key was not present in the dictionary.";
-    }
-    const message=_1;
-    super(message);
+  constructor(message){
+    super(message==null?"The given key was not present in the dictionary.":message);
   }
 }
 let _c_9=Lazy((_i) => class Client {
@@ -3659,7 +3615,7 @@ let _c_9=Lazy((_i) => class Client {
     this.StringListGet=(el) => {
       const selectedOptions=el.selectedOptions;
       const a=[];
-      for(const i of Iter_1(range(0, selectedOptions.length-1|0))){
+      for(const i of Each(range(0, selectedOptions.length-1|0))){
         const option=selectedOptions.item(i);
         a.push(option.value);
       }
@@ -3672,13 +3628,14 @@ let _c_9=Lazy((_i) => class Client {
       el.value=(new Date(i)).toLocaleString();
     };
     this.DateTimeGetUnchecked=(el) => {
-      let o, m;
+      let o;
       const s_8=el.value;
       if(isBlank(s_8))return Some(CreateUnchecked(1, 1, 1, 0, 0, 0, 0));
       else {
         o=0;
-        const m_1=TryParse_1(s_8);
-        m=[m_1!=null&&m_1.$==1&&(o=m_1.$0,true), o];
+        const m=[TryParseTo(s_8, {get:() => o, set:(v) => {
+          o=v;
+        }}), o];
         return m[0]?Some(m[1]):null;
       }
     };
@@ -3689,7 +3646,7 @@ let _c_9=Lazy((_i) => class Client {
     this.FileGetUnchecked=(el) => {
       const files=el.files;
       const a=[];
-      for(const i of Iter_1(range(0, files.length-1|0)))a.push(files.item(i));
+      for(const i of Each(range(0, files.length-1|0)))a.push(files.item(i));
       return Some(a);
     };
     const g_3=FileGetUnchecked();
@@ -3773,10 +3730,10 @@ class Easing extends Object_1 {
   }
 }
 function Filter_1(ok, set_1){
-  return new HashSet("New_1", filter(ok, ToArray_2(set_1)));
+  return new HashSet("FromEnumerable", filter(ok, ToArray_2(set_1)));
 }
 function Except_1(excluded, included){
-  const set_1=new HashSet("New_1", ToArray_2(included));
+  const set_1=new HashSet("FromEnumerable", ToArray_2(included));
   set_1.ExceptWith(ToArray_2(excluded));
   return set_1;
 }
@@ -3786,7 +3743,7 @@ function ToArray_2(set_1){
   return arr;
 }
 function Intersect_1(a, b){
-  const set_1=new HashSet("New_1", ToArray_2(a));
+  const set_1=new HashSet("FromEnumerable", ToArray_2(a));
   set_1.IntersectWith(ToArray_2(b));
   return set_1;
 }
@@ -3797,7 +3754,7 @@ function tail(l){
   return l.$==1?l.$1:listEmpty();
 }
 function listEmpty(){
-  throw new ArgumentException("New_2", "The input list was empty.");
+  throw new ArgumentException("The input list was empty.", null, null);
 }
 function ApplyValue(get_1, set_1, var_1){
   let expectedValue=null;
@@ -3988,8 +3945,8 @@ function IsWhiteSpace(c){
   return c.match(new RegExp("\\s"))!==null;
 }
 function TryParse_2(s, min, max_1, r){
-  const x=+s;
-  const ok=x===x-x%1&&x>=min&&x<=max_1;
+  const x=isInteger(s)?+s:NaN;
+  const ok=x>=min&&x<=max_1;
   r.set(ok?x:0);
   return ok;
 }
@@ -4015,6 +3972,9 @@ let _c_10=Lazy((_i) => class $StartupCode_AppendList {
     this.Empty={$:0};
   }
 });
+function isInteger(s){
+  return(new RegExp("^[\\t-\\r ]*[+-]?\\d+[\\t-\\r ]*$")).test(s);
+}
 function New_4(created, evalOrVal, force){
   return{
     c:created, 
